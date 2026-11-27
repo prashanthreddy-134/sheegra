@@ -3,7 +3,6 @@ import express from "express";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import rateLimit from "express-rate-limit";
 import * as Sentry from "@sentry/node";
 
 // ============================================================
@@ -142,15 +141,7 @@ app.use(
 // RATE LIMIT
 // ============================================================
 
-app.use(
-  "/api",
-  rateLimit({
-    windowMs: 15 * 60 * 1000,
-    max: 300,
-    standardHeaders: true,
-    legacyHeaders: false,
-  })
-);
+
 
 // ============================================================
 // RAZORPAY WEBHOOK

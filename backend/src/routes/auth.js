@@ -1,4 +1,4 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
@@ -121,7 +121,7 @@ router.post("/dev-login", async (req, res) => {
     });
   }
 
-  const token = signToken(user);
+  const token = signToken(user, undefined, req.env || process.env);
 
   return res.json({
     token,
@@ -143,11 +143,11 @@ router.post("/dev-login", async (req, res) => {
 // Flow:
 //
 // Name + Phone
-//      ↓
+//      â†“
 // Check phone is not already registered
-//      ↓
+//      â†“
 // Send REGISTER OTP
-//      ↓
+//      â†“
 // User enters OTP
 // ============================================================
 
@@ -227,15 +227,15 @@ router.post(
 // Flow:
 //
 // Name + Phone + OTP
-//        ↓
+//        â†“
 // Verify REGISTER OTP
-//        ↓
+//        â†“
 // Create CUSTOMER
-//        ↓
+//        â†“
 // Return success
-//        ↓
+//        â†“
 // NO JWT
-//        ↓
+//        â†“
 // Frontend goes to LOGIN page
 // ============================================================
 
@@ -498,7 +498,7 @@ router.post(
       // Create JWT and log customer in.
       // --------------------------------------------------------
 
-      const token = signToken(user);
+      const token = signToken(user, undefined, req.env || process.env);
 
       return res.json({
         token,
@@ -659,9 +659,11 @@ router.post(
       // Create admin JWT.
       // --------------------------------------------------------
 
+      const env = req.env || process.env;
       const token = signToken(
         admin,
-        process.env.ADMIN_JWT_EXPIRES_IN || "12h"
+        env.ADMIN_JWT_EXPIRES_IN || "12h",
+        env
       );
 
       return res.json({
@@ -692,3 +694,4 @@ router.post(
 // ============================================================
 
 export default router;
+

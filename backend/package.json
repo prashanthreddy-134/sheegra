@@ -12,7 +12,8 @@
     "test": "node --experimental-vm-modules node_modules/.bin/jest"
   },
   "dependencies": {
-    "@prisma/client": "^5.19.1",
+    "@prisma/adapter-pg": "^6.19.3",
+    "@prisma/client": "^6.19.3",
     "@sentry/node": "^10.70.0",
     "bcryptjs": "^2.4.3",
     "cloudinary": "^2.10.1",
@@ -26,6 +27,7 @@
     "morgan": "^1.10.0",
     "multer": "^2.2.0",
     "nodemailer": "^6.9.14",
+    "pg": "^8.23.1",
     "razorpay": "^2.9.4",
     "twilio": "^5.2.3",
     "zod": "^3.23.8"
@@ -33,6 +35,15 @@
   "devDependencies": {
     "jest": "^30.4.2",
     "nodemon": "^3.1.4",
-    "prisma": "^5.19.1"
+    "prisma": "6.19",
+    "wrangler": "^4.168.0"
+  },
+  "allowScripts": {
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
+    "prisma@6.19.3": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261123.1": true,
+    "unrs-resolver@1.12.2": true
   }
 }

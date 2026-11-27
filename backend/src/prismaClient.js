@@ -1,5 +1,13 @@
 import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-// A single shared Prisma instance — this IS the "one shared backend/database"
-// that every interface (user app, user website, admin app, admin website) talks to.
-export const prisma = new PrismaClient();
+export let prisma;
+
+export function initializePrisma(connectionString) {
+  if (!prisma) {
+    const adapter = new PrismaPg({ connectionString });
+    prisma = new PrismaClient({ adapter });
+  }
+
+  return prisma;
+}
