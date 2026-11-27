@@ -78,9 +78,6 @@ import uploadRoutes from "./routes/upload.js";
 import devicesRoutes from "./routes/devices.js";
 import couponRoutes from "./routes/coupons.js";
 
-import {
-  startStaleReservationSweep,
-} from "./jobs/staleReservationSweep.js";
 
 // ============================================================
 // APP
@@ -310,15 +307,17 @@ app.use(
 // SERVER
 // ============================================================
 
-const PORT =
-  process.env.PORT || 4000;
+// ============================================================
+// SERVER
+// ============================================================
+
+const PORT = process.env.PORT || 4000;
 
 app.listen(PORT, () => {
-  console.log(
-    `Sheegra API running on port ${PORT}`
-  );
+  console.log(`Sheegra API running on port ${PORT}`);
 
-  startStaleReservationSweep();
+  // Stale reservation cleanup runs through Cloudflare Cron Triggers.
+  // Do not start setInterval() inside the Worker.
 });
 
 // ============================================================

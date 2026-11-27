@@ -1,5 +1,4 @@
 ﻿import { Router } from "express";
-import rateLimit from "express-rate-limit";
 import { z } from "zod";
 
 import { prisma } from "../prismaClient.js";
@@ -8,26 +7,102 @@ import { signToken } from "../middleware/auth.js";
 
 const router = Router();
 
+
 // ============================================================
-// RATE LIMITING
+// CLOUDFLARE / LOCAL OTP RATE LIMITING
 // ============================================================
 
-// Prevent OTP bombing a phone number.
-const otpRequestLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 5,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+let otpRateLimitBindings = null;
 
-// Prevent brute-forcing a 6-digit OTP.
-const otpVerifyLimiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-});
+export function configureOtpRateLimiters(bindings) {
+  otpRateLimitBindings = bindings || null;
+}
 
+const localAttempts = new Map();
+const LOCAL_WINDOW_MS = 60 * 1000;
+
+function checkLocalLimit(key, maxAttempts) {
+  const now = Date.now();
+  const existing = localAttempts.get(key);
+
+  if (
+    !existing ||
+    now - existing.startedAt >= LOCAL_WINDOW_MS
+  ) {
+    localAttempts.set(key, {
+      startedAt: now,
+      count: 1,
+    });
+    return true;
+  }
+
+  if (existing.count >= maxAttempts) {
+    return false;
+  }
+
+  existing.count++;
+  return true;
+}
+
+async function applyOtpLimit(
+  req,
+  res,
+  next,
+  bindingName,
+  bucket,
+  maxAttempts,
+  message
+) {
+  try {
+    const key = String(
+      req.body?.phone || req.ip || "unknown"
+    );
+
+    const limiter = otpRateLimitBindings?.[bindingName];
+
+    let allowed;
+
+    if (limiter?.limit) {
+      const result = await limiter.limit({ key });
+      allowed = result.success;
+    } else {
+      allowed = checkLocalLimit(
+        `${bucket}:${key}`,
+        maxAttempts
+      );
+    }
+
+    if (!allowed) {
+      return res.status(429).json({ error: message });
+    }
+
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+const otpRequestLimiter = (req, res, next) =>
+  applyOtpLimit(
+    req,
+    res,
+    next,
+    "OTP_REQUEST_LIMITER",
+    "otp-request",
+    5,
+    "Too many OTP requests. Please try again later."
+  );
+
+const otpVerifyLimiter = (req, res, next) =>
+  applyOtpLimit(
+    req,
+    res,
+    next,
+    "OTP_VERIFY_LIMITER",
+    "otp-verify",
+    10,
+    "Too many OTP verification attempts. Please try again later."
+  );
 // ============================================================
 // VALIDATION
 // ============================================================
